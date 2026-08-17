@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_MAX_PARALLEL_SUBAGENTS = 3
 _MAX_PARALLEL_SUBAGENTS_ENV_VAR = "DBGPT_MAX_PARALLEL_SUBAGENTS"
+DEFAULT_ENCRYPT_KEY = "your_secret_key"
+_ENCRYPT_KEY_ENV_VAR = "ENCRYPT_KEY"
 
 
 @dataclass
@@ -54,8 +56,15 @@ class SystemParameters:
         },
     )
     encrypt_key: Optional[str] = field(
-        default="your_secret_key",
-        metadata={"help": _("The key to encrypt the data")},
+        default_factory=lambda: os.environ.get(
+            _ENCRYPT_KEY_ENV_VAR, DEFAULT_ENCRYPT_KEY
+        ),
+        metadata={
+            "help": _(
+                "The key to encrypt the data, defaults to the ENCRYPT_KEY environment "
+                "variable. Must be set to a unique secret in production"
+            )
+        },
     )
 
 

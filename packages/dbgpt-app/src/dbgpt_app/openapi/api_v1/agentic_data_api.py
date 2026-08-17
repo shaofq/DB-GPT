@@ -3463,8 +3463,9 @@ async def download_agent_file(
 ):
     """Download a file created by agent tools (shell_interpreter, code_interpreter).
 
-    Only files under allowed directories (/tmp, PILOT_PATH/tmp/) can be downloaded.
-    This prevents arbitrary file access on the server.
+    Only files under the agent sandbox directories (the system temp dir,
+    PILOT_PATH/tmp and PILOT_PATH/data) can be downloaded. The repository root is
+    not downloadable, as it holds configs and credentials.
     """
     from fastapi import HTTPException
     from fastapi.responses import FileResponse
@@ -3483,9 +3484,9 @@ async def download_agent_file(
 
     # Allowed base directories for agent-created files
     allowed_dirs = [
-        os.path.realpath("/tmp"),
+        os.path.realpath(tempfile.gettempdir()),
         os.path.realpath(os.path.join(PILOT_PATH, "tmp")),
-        os.path.realpath(ROOT_PATH),
+        os.path.realpath(os.path.join(PILOT_PATH, "data")),
     ]
 
     if not any(resolved.startswith(d + os.sep) or resolved == d for d in allowed_dirs):

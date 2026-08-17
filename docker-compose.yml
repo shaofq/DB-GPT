@@ -1,14 +1,14 @@
-# To run current docker compose file, you should prepare the silliconflow api key in your environment.
-# SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY} docker compose up -d
+# To run current docker compose file, you should prepare the silliconflow api key and
+# the MySQL root password in your environment, e.g. in a local .env file:
+# SILICONFLOW_API_KEY=... MYSQL_ROOT_PASSWORD=... docker compose up -d
 services:
   db:
     image: mysql/mysql-server
     environment:
-      MYSQL_USER: 'user'
-      MYSQL_PASSWORD: 'password'
-      MYSQL_ROOT_PASSWORD: 'aa123456'
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set}
     ports:
-      - 3306:3306
+      # Only exposed to the host, not to the whole network
+      - 127.0.0.1:3306:3306
     volumes:
       - dbgpt-myql-db:/var/lib/mysql
       - ./docker/examples/my.cnf:/etc/my.cnf
@@ -22,7 +22,7 @@ services:
     command: dbgpt start webserver --config /app/configs/dbgpt-proxy-siliconflow-mysql.toml
     environment:
       - SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY}
-      - MYSQL_PASSWORD=aa123456
+      - MYSQL_PASSWORD=${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set}
       - MYSQL_HOST=db
       - MYSQL_PORT=3306
       - MYSQL_DATABASE=dbgpt
