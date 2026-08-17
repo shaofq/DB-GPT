@@ -1,11 +1,14 @@
+import logging
 from typing import TYPE_CHECKING, Dict, Optional, Type, TypeVar
 
 import dbgpt_serve.datasource.serve
 from dbgpt.component import SystemApp
-from dbgpt_app.config import ApplicationConfig
+from dbgpt_app.config import DEFAULT_ENCRYPT_KEY, ApplicationConfig
 
 if TYPE_CHECKING:
     from dbgpt_serve.core import BaseServeConfig
+
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound="BaseServeConfig")
 
@@ -90,6 +93,13 @@ def register_serve_apps(
         global_api_keys = ",".join(app_config.system.api_keys)
         system_app.config.set("dbgpt.app.global.api_keys", global_api_keys)
     if app_config.system.encrypt_key:
+        if app_config.system.encrypt_key == DEFAULT_ENCRYPT_KEY:
+            logger.warning(
+                "system.encrypt_key is still the built-in default value, so stored "
+                "credentials are encrypted with a publicly known key. Set the "
+                "ENCRYPT_KEY environment variable or system.encrypt_key in your "
+                "config to a unique secret."
+            )
         system_app.config.set(
             "dbgpt.app.global.encrypt_key", app_config.system.encrypt_key
         )
