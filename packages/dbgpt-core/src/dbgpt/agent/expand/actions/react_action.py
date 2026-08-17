@@ -195,7 +195,8 @@ class ReActAction(ToolAction):
         tool_pack: ToolPack = tool_packs[0]
         try:
             tl = tool_pack._get_execution_tool(tool_name)
-        except Exception:
+        except Exception as e:
+            logger.warning(f"Can not find execution tool {tool_name}: {e}")
             return {}
 
         param_names = list(tl.args.keys()) if tl.args else []

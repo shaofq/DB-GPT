@@ -151,6 +151,7 @@ class BaseOutputParser(MapOperator[ModelOutput, Any], ABC):
         return temp_json
 
     def _extract_json(self, s):
+        temp_json = ""
         try:
             # Get the dual-mode analysis first and get the maximum result
             temp_json_simple = self._json_interception(s)
@@ -165,10 +166,10 @@ class BaseOutputParser(MapOperator[ModelOutput, Any], ABC):
 
             temp_json = self._illegal_json_ends(temp_json)
             return temp_json
-        except Exception:
+        except Exception as e:
             raise ValueError(
                 "Failed to find a valid json in LLM response！" + temp_json
-            )
+            ) from e
 
     def _json_interception(self, s, is_json_array: bool = False):
         try:
@@ -200,7 +201,8 @@ class BaseOutputParser(MapOperator[ModelOutput, Any], ABC):
                         break
                 assert count == 0
                 return s[i : j + 1]
-        except Exception:
+        except Exception as e:
+            logger.debug(f"Failed to intercept json from model output: {e}")
             return ""
 
     def parse_prompt_response(self, model_out_text) -> Any:

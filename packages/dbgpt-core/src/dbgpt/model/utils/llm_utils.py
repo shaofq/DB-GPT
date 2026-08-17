@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -7,6 +8,8 @@ from dbgpt.core import ModelRequest, ModelRequestContext
 from dbgpt.model.base import SupportedModel
 from dbgpt.util.annotations import Deprecated
 from dbgpt.util.parameter_utils import _get_parameter_descriptions
+
+logger = logging.getLogger(__name__)
 
 
 def is_sentence_complete(output: str):
@@ -71,8 +74,11 @@ def _list_supported_models(
                 param_cls, model_name=model_name, model_path=model_path
             )
             model.params = params
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(
+                f"Can not get parameter descriptions of model {model_name}, "
+                f"it will be marked as disabled: {e}"
+            )
         ret.append(model)
     return ret
 

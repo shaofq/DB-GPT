@@ -321,7 +321,9 @@ class SystemApp(LifeCycle):
             try:
                 v.before_stop()
             except Exception:
-                pass
+                logger.warning(
+                    "before_stop hook failed for component %s", v.name, exc_info=True
+                )
         self._stop_event.set()
 
     async def async_before_stop(self):

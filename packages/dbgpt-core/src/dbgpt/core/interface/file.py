@@ -953,7 +953,11 @@ class SimpleDistributedStorage(StorageBackend):
                 )
                 response.raise_for_status()
                 return True
-            except Exception:
+            except Exception as e:
+                logger.warning(
+                    f"Failed to delete file {file_id} in bucket {bucket} on remote "
+                    f"node {node_address}: {e}"
+                )
                 return False
 
 

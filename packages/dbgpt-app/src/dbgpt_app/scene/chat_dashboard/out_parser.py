@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import List, NamedTuple
+from typing import List, NamedTuple, Optional
 
 from dbgpt.core.interface.output_parser import BaseOutputParser
 from dbgpt_app.scene import ChatScene
@@ -31,11 +31,13 @@ class ChatDashboardOutputParser(BaseOutputParser):
             cleaned_str = self._clean_json_string(clean_str)
             try:
                 response = json.loads(cleaned_str)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as cleaned_error:
                 logger.warning("JSON cleaning failed. Attempting fallback extraction.")
                 response = self._extract_json_fallback(clean_str)
                 if response is None:
-                    raise ValueError(f"Unable to parse JSON from response: {clean_str}")
+                    raise ValueError(
+                        f"Unable to parse JSON from response: {clean_str}"
+                    ) from cleaned_error
 
         chart_items: List[ChartItem] = []
         if not isinstance(response, list):
@@ -72,7 +74,7 @@ class ChatDashboardOutputParser(BaseOutputParser):
 
         return json_str.strip()
 
-    def _extract_json_fallback(self, text: str) -> dict:
+    def _extract_json_fallback(self, text: str) -> Optional[dict]:
         """Extract JSON using regex as fallback."""
         import re
 
@@ -83,7 +85,8 @@ class ChatDashboardOutputParser(BaseOutputParser):
         for match in matches:
             try:
                 return json.loads(match)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as e:
+                logger.debug(f"Fallback JSON candidate is invalid: {e}")
                 continue
 
         return None

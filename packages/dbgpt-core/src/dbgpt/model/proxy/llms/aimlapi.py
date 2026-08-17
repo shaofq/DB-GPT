@@ -1,3 +1,4 @@
+import logging
 import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, Optional, Type, Union
@@ -17,6 +18,8 @@ from ..base import (
     register_proxy_model_adapter,
 )
 from .chatgpt import OpenAICompatibleDeployModelParameters, OpenAILLMClient
+
+logger = logging.getLogger(__name__)
 
 AIMLAPI_HEADERS = {
     "HTTP-Referer": "https://github.com/eosphoros-ai/DB-GPT",
@@ -118,8 +121,8 @@ class AimlapiLLMClient(OpenAILLMClient):
         )
         try:
             self.client.default_headers.update(AIMLAPI_HEADERS)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Can not update AI/ML API default headers: {e}")
 
     @property
     def default_model(self) -> str:

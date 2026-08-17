@@ -251,8 +251,8 @@ class FileCacheStorage:
             if temp_path.exists():
                 try:
                     os.remove(temp_path)
-                except Exception as _e:
-                    pass
+                except Exception as e:
+                    logger.warning(f"Failed to remove temp cache file {temp_path}: {e}")
 
     async def clear(self) -> None:
         """Clear all cache entries."""
