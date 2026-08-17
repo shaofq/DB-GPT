@@ -7,38 +7,13 @@ import os
 import shutil
 import sys
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from dbgpt.agent.resource.tool.base import tool
 
+from ._helpers import _try_repair_truncated_code
+
 logger = logging.getLogger(__name__)
-
-
-def _try_repair_truncated_code(raw_code: str) -> Optional[str]:
-    """Attempt to fix code that was truncated by the LLM's token limit."""
-    lines = raw_code.split("\n")
-    for trim in range(1, min(11, len(lines))):
-        candidate_lines = lines[: len(lines) - trim]
-        if not candidate_lines:
-            continue
-        candidate = "\n".join(candidate_lines)
-        open_chars = {"(": ")", "[": "]", "{": "}"}
-        close_chars = set(open_chars.values())
-        stack: list = []
-        for ch in candidate:
-            if ch in open_chars:
-                stack.append(open_chars[ch])
-            elif ch in close_chars:
-                if stack and stack[-1] == ch:
-                    stack.pop()
-        if stack:
-            candidate += "\n" + "".join(reversed(stack))
-        try:
-            compile(candidate, "<repair>", "exec")
-            return candidate
-        except SyntaxError:
-            continue
-    return None
 
 
 def make_code_interpreter(react_state: Dict[str, Any]):

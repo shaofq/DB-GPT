@@ -26,7 +26,6 @@ directly by callers, not rebuilt here.
 import json
 import logging
 import os
-import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -35,83 +34,16 @@ from dbgpt.agent.resource.base import AgentResource, ResourceType
 from dbgpt.agent.resource.manage import get_resource_manager
 from dbgpt.agent.resource.tool.base import tool
 from dbgpt.configs.model_config import SKILLS_DIR
+from dbgpt_app.openapi.api_v1.tools._helpers import (
+    _extract_auto_data_markers,
+    _try_repair_truncated_code,
+    fix_html_image_src,
+)
 
 CFG = Config()
 logger = logging.getLogger(__name__)
 
 DEFAULT_SKILLS_DIR = SKILLS_DIR
-AUTO_DATA_MARKER_PATTERN = re.compile(
-    r"###([A-Z0-9_]+)_START###\s*(.*?)\s*###\1_END###", re.DOTALL
-)
-
-
-def _extract_auto_data_markers(text: str) -> tuple[str, Dict[str, str]]:
-    """Extract generic marker blocks from script output text.
-
-    Marker format:
-        ###KEY_START###...###KEY_END###
-    """
-
-    if not text or "###" not in text:
-        return text, {}
-
-    extracted: Dict[str, str] = {}
-
-    def _replace(match: re.Match) -> str:
-        key = match.group(1)
-        value = match.group(2).strip()
-        if value:
-            extracted[key] = value
-        return ""
-
-    cleaned = AUTO_DATA_MARKER_PATTERN.sub(_replace, text)
-    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
-    return cleaned, extracted
-
-
-def _try_repair_truncated_code(raw_code: str) -> Optional[str]:
-    """Attempt to fix code that was truncated by the LLM's token limit.
-
-    Common symptoms: unterminated string literals, unclosed brackets/parens.
-    Strategy:
-      1. Remove the last (likely incomplete) logical line.
-      2. Close any remaining open brackets / parentheses.
-      3. Re-compile. If it passes, return the repaired code.
-    Returns None if repair is not possible.
-    """
-
-    lines = raw_code.split("\n")
-    # Try progressively removing trailing lines (up to 10) to find a
-    # clean cut-off point.
-    for trim in range(1, min(11, len(lines))):
-        candidate_lines = lines[: len(lines) - trim]
-        if not candidate_lines:
-            continue
-        candidate = "\n".join(candidate_lines)
-
-        # Strip any trailing incomplete string by trying to tokenize
-        # and removing broken tail tokens.
-        # Close unmatched brackets/parens/braces
-        open_chars = {"(": ")", "[": "]", "{": "}"}
-        close_chars = set(open_chars.values())
-        stack: list = []
-        for ch in candidate:
-            if ch in open_chars:
-                stack.append(open_chars[ch])
-            elif ch in close_chars:
-                if stack and stack[-1] == ch:
-                    stack.pop()
-
-        # Append closing chars in reverse order
-        if stack:
-            candidate += "\n" + "".join(reversed(stack))
-
-        try:
-            compile(candidate, "<repair>", "exec")
-            return candidate
-        except SyntaxError:
-            continue
-    return None
 
 
 def make_react_tools(
@@ -1210,62 +1142,9 @@ def make_react_tools(
             )
 
         # Post-process: fix image URLs that the LLM may have guessed wrong.
-        # Files in STATIC_MESSAGE_IMG_PATH are named "{uuid8}_{original}.ext".
-        # The LLM might reference "/images/original.ext" (without UUID prefix)
-        # or even just "original.ext".  Build a lookup and replace.
         fixed_html = html.strip()
         try:
-            IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
-            # Map: lowercase base name (without uuid prefix) -> served path
-            # e.g. "monthly_sales_trend.png"
-            #      -> "/images/a1b2c3ff_monthly_sales_trend.png"
-            name_to_served: Dict[str, str] = {}
-            if os.path.isdir(STATIC_MESSAGE_IMG_PATH):
-                for fname in os.listdir(STATIC_MESSAGE_IMG_PATH):
-                    ext = os.path.splitext(fname)[1].lower()
-                    if ext not in IMAGE_EXTS:
-                        continue
-                    # Strip the 8-char hex UUID prefix + underscore
-                    # Pattern: <8 hex chars>_<original_name>
-                    m = re.match(r"^[0-9a-f]{8}_(.+)$", fname, re.IGNORECASE)
-                    if m:
-                        base_name = m.group(1).lower()
-                        served_path = f"/images/{fname}"
-                        # Keep the latest (last alphabetically = most recent
-                        # UUID)
-                        name_to_served[base_name] = served_path
-
-            if name_to_served:
-                # Replace patterns like:
-                #   src="/images/monthly_sales_trend.png"
-                #   src="images/monthly_sales_trend.png"
-                #   src="monthly_sales_trend.png"
-                # with the correct served path.
-                def _fix_img_src(match: re.Match) -> str:
-                    prefix = match.group(1)  # src=" or src='
-                    raw_path = match.group(2)  # the path value
-                    quote = match.group(3)  # closing quote
-
-                    # Extract just the filename from the path
-                    filename = raw_path.rsplit("/", 1)[-1].lower()
-
-                    # Check if it's already a correct served path
-                    if re.match(r"^[0-9a-f]{8}_.+$", filename, re.IGNORECASE):
-                        return match.group(0)  # Already has UUID prefix
-
-                    if filename in name_to_served:
-                        return f"{prefix}{name_to_served[filename]}{quote}"
-                    return match.group(0)  # No match, keep original
-
-                # Match src="..." or src='...' containing image references
-                fixed_html = re.sub(
-                    r"""(src\s*=\s*["'])"""
-                    r"""([^"']+\.(?:png|jpg|jpeg|gif|svg|webp))"""
-                    r"""(["'])""",
-                    _fix_img_src,
-                    fixed_html,
-                    flags=re.IGNORECASE,
-                )
+            fixed_html = fix_html_image_src(fixed_html, STATIC_MESSAGE_IMG_PATH)
         except Exception:
             pass  # If post-processing fails, use original HTML
 
