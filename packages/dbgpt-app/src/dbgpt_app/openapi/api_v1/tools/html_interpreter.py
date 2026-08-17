@@ -9,6 +9,8 @@ from typing import Any, Dict, List
 
 from dbgpt.agent.resource.tool.base import tool
 
+from ._helpers import fix_html_image_src
+
 logger = logging.getLogger(__name__)
 
 
@@ -197,36 +199,7 @@ def make_html_interpreter(react_state: Dict[str, Any], skills_dir: str):
         # Post-process: fix image URLs
         fixed_html = html.strip()
         try:
-            IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
-            name_to_served: Dict[str, str] = {}
-            if os.path.isdir(STATIC_MESSAGE_IMG_PATH):
-                for fname in os.listdir(STATIC_MESSAGE_IMG_PATH):
-                    ext = os.path.splitext(fname)[1].lower()
-                    if ext not in IMAGE_EXTS:
-                        continue
-                    m = re.match(r"^[0-9a-f]{8}_(.+)$", fname, re.IGNORECASE)
-                    if m:
-                        name_to_served[m.group(1).lower()] = f"/images/{fname}"
-
-            if name_to_served:
-
-                def _fix_img_src(match: re.Match) -> str:
-                    prefix = match.group(1)
-                    raw_path = match.group(2)
-                    quote = match.group(3)
-                    filename = raw_path.rsplit("/", 1)[-1].lower()
-                    if re.match(r"^[0-9a-f]{8}_.+$", filename, re.IGNORECASE):
-                        return match.group(0)
-                    if filename in name_to_served:
-                        return f"{prefix}{name_to_served[filename]}{quote}"
-                    return match.group(0)
-
-                fixed_html = re.sub(
-                    r"""(src\s*=\s*["'])([^"']+\.(?:png|jpg|jpeg|gif|svg|webp))(["'])""",
-                    _fix_img_src,
-                    fixed_html,
-                    flags=re.IGNORECASE,
-                )
+            fixed_html = fix_html_image_src(fixed_html, STATIC_MESSAGE_IMG_PATH)
         except Exception:
             pass
 

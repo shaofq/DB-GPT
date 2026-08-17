@@ -1,14 +1,13 @@
 import logging
-from functools import cache
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.security.http import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security.http import HTTPAuthorizationCredentials
 from starlette.responses import StreamingResponse
 
 from dbgpt.component import SystemApp
 from dbgpt.util import PaginationResult
-from dbgpt_serve.core import Result
+from dbgpt_serve.core import Result, get_bearer_token
 
 from ..config import SERVE_SERVICE_COMPONENT_NAME, ServeConfig
 from ..service.service import Service
@@ -32,24 +31,6 @@ global_system_app: Optional[SystemApp] = None
 def get_service() -> Service:
     """Get the service instance"""
     return global_system_app.get_component(SERVE_SERVICE_COMPONENT_NAME, Service)
-
-
-get_bearer_token = HTTPBearer(auto_error=False)
-
-
-@cache
-def _parse_api_keys(api_keys: str) -> List[str]:
-    """Parse the string api keys to a list
-
-    Args:
-        api_keys (str): The string api keys
-
-    Returns:
-        List[str]: The list of api keys
-    """
-    if not api_keys:
-        return []
-    return [key.strip() for key in api_keys.split(",")]
 
 
 async def check_api_key(

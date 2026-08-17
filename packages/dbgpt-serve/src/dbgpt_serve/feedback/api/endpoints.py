@@ -1,13 +1,12 @@
 import logging
-from functools import cache
-from typing import List, Optional
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.security.http import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import APIRouter, Depends, Query
+from fastapi.security.http import HTTPAuthorizationCredentials
 
 from dbgpt.component import SystemApp
 from dbgpt.util import PaginationResult
-from dbgpt_serve.core import Result
+from dbgpt_serve.core import Result, get_bearer_token, validate_api_key
 
 from ..config import SERVE_SERVICE_COMPONENT_NAME, ServeConfig
 from ..service.service import Service
@@ -25,23 +24,7 @@ def get_service() -> Service:
     return global_system_app.get_component(SERVE_SERVICE_COMPONENT_NAME, Service)
 
 
-get_bearer_token = HTTPBearer(auto_error=False)
 logger = logging.getLogger(__name__)
-
-
-@cache
-def _parse_api_keys(api_keys: str) -> List[str]:
-    """Parse the string api keys to a list
-
-    Args:
-        api_keys (str): The string api keys
-
-    Returns:
-        List[str]: The list of api keys
-    """
-    if not api_keys:
-        return []
-    return [key.strip() for key in api_keys.split(",")]
 
 
 async def check_api_key(
@@ -64,24 +47,7 @@ async def check_api_key(
         assert res.status_code == 200
 
     """
-    if service.config.api_keys:
-        api_keys = _parse_api_keys(service.config.api_keys)
-        if auth is None or (token := auth.credentials) not in api_keys:
-            raise HTTPException(
-                status_code=401,
-                detail={
-                    "error": {
-                        "message": "",
-                        "type": "invalid_request_error",
-                        "param": None,
-                        "code": "invalid_api_key",
-                    }
-                },
-            )
-        return token
-    else:
-        # api_keys not set; allow all
-        return None
+    return validate_api_key(auth, service.config.api_keys)
 
 
 @router.get("/health")

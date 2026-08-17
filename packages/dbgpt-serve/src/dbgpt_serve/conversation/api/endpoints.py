@@ -1,16 +1,15 @@
 import io
 import json
 import uuid
-from functools import cache
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.security.http import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.security.http import HTTPAuthorizationCredentials
 from starlette.responses import JSONResponse, StreamingResponse
 
 from dbgpt.component import SystemApp
 from dbgpt.util import PaginationResult
-from dbgpt_serve.core import Result
+from dbgpt_serve.core import Result, get_bearer_token, validate_api_key
 
 from ..config import SERVE_SERVICE_COMPONENT_NAME, ServeConfig
 from ..service.service import Service
@@ -26,24 +25,6 @@ global_system_app: Optional[SystemApp] = None
 def get_service() -> Service:
     """Get the service instance"""
     return global_system_app.get_component(SERVE_SERVICE_COMPONENT_NAME, Service)
-
-
-get_bearer_token = HTTPBearer(auto_error=False)
-
-
-@cache
-def _parse_api_keys(api_keys: str) -> List[str]:
-    """Parse the string api keys to a list
-
-    Args:
-        api_keys (str): The string api keys
-
-    Returns:
-        List[str]: The list of api keys
-    """
-    if not api_keys:
-        return []
-    return [key.strip() for key in api_keys.split(",")]
 
 
 async def check_api_key(
@@ -70,24 +51,7 @@ async def check_api_key(
     if request.url.path.startswith("/api/v1"):
         return None
 
-    if service.config.api_keys:
-        api_keys = _parse_api_keys(service.config.api_keys)
-        if auth is None or (token := auth.credentials) not in api_keys:
-            raise HTTPException(
-                status_code=401,
-                detail={
-                    "error": {
-                        "message": "",
-                        "type": "invalid_request_error",
-                        "param": None,
-                        "code": "invalid_api_key",
-                    }
-                },
-            )
-        return token
-    else:
-        # api_keys not set; allow all
-        return None
+    return validate_api_key(auth, service.config.api_keys)
 
 
 @router.get("/health")
