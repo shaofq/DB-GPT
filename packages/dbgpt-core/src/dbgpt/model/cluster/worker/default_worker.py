@@ -531,7 +531,8 @@ def _parse_model_max_length(model, tokenizer) -> Optional[int]:
                 return model_config.max_sequence_length
             if hasattr(model_config, "max_position_embeddings"):
                 return model_config.max_position_embeddings
-    except Exception:
+    except Exception as e:
+        logger.warning(f"Failed to parse model max length: {e}")
         return None
 
 

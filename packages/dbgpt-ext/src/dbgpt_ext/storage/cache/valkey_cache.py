@@ -121,8 +121,8 @@ class ValkeyCacheStorage(CacheStorage):
             if self._async_client is not None:
                 try:
                     await self._async_client.close()
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning(f"Failed to close stale valkey client: {e}")
             self._async_client = await self._create_client_async()
             self._async_loop = current_loop
         return self._async_client
@@ -136,14 +136,14 @@ class ValkeyCacheStorage(CacheStorage):
         if self._client is not None:
             try:
                 self._loop.run_until_complete(self._client.close())
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"Failed to close valkey client: {e}")
             self._client = None
         if self._async_client is not None:
             try:
                 self._loop.run_until_complete(self._async_client.close())
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"Failed to close async valkey client: {e}")
             self._async_client = None
         if self._loop and not self._loop.is_closed():
             self._loop.close()
@@ -166,8 +166,8 @@ class ValkeyCacheStorage(CacheStorage):
         if self._async_client is not None:
             try:
                 await self._async_client.close()
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"Failed to close async valkey client: {e}")
             self._async_client = None
         self.close()
         return False

@@ -430,8 +430,8 @@ async def _chat_stream(
     # Save history
     try:
         readline.write_history_file(histfile)
-    except Exception as _e:
-        pass
+    except Exception as e:
+        logger.warning(f"Failed to write history file {histfile}: {e}")
 
 
 def add_start_server_options(func):

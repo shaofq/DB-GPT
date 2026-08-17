@@ -1,5 +1,6 @@
 """Doris connector."""
 
+import logging
 import weakref
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Type, cast
@@ -16,6 +17,8 @@ from dbgpt.core.awel.flow import (
 )
 from dbgpt.datasource.rdbms.base import RDBMSConnector, RDBMSDatasourceParameters
 from dbgpt.util.i18n_utils import _
+
+logger = logging.getLogger(__name__)
 
 
 @auto_register_resource(
@@ -406,8 +409,8 @@ class DorisConnector(RDBMSConnector):
                     table_comment = comment_cursor.fetchone()
                     if table_comment and table_comment[0]:
                         table_info += f" COMMENT='{table_comment[0]}'"
-                except Exception:
-                    pass  # Ignore comment retrieval errors
+                except Exception as e:
+                    logger.warning(f"Failed to get comment of table {table_name}: {e}")
 
                 # Add sample rows if configured
                 if self._sample_rows_in_table_info > 0:

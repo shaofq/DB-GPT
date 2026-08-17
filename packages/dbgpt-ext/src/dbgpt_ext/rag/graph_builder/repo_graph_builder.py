@@ -116,7 +116,8 @@ class RepoGraphBuilder:
                     with open(abs_path, encoding="utf-8", errors="ignore") as f:
                         content = f.read()
                     files.append({"path": rel_path, "content": content})
-                except Exception:
+                except Exception as e:
+                    logger.warning(f"Skip unreadable file {rel_path}: {e}")
                     continue
         return files
 

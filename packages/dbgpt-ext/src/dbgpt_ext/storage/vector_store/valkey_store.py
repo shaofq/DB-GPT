@@ -267,8 +267,8 @@ class ValkeyStore(VectorStoreBase):
         if self._client:
             try:
                 self._loop.run_until_complete(self._client.close())
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"Failed to close valkey client: {e}")
             self._client = None
         if self._loop and not self._loop.is_closed():
             self._loop.close()

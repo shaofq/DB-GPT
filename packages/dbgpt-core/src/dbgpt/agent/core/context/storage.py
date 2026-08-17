@@ -459,7 +459,8 @@ class ToolResultStorage:
                     self.storage_dir,
                 )
                 return None
-        except Exception:
+        except Exception as e:
+            logger.warning("read_persisted: could not resolve %s: %s", file_path, e)
             return None
 
         try:

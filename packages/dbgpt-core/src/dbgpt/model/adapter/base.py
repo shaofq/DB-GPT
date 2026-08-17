@@ -251,7 +251,8 @@ class LLMModelAdapter(ABC):
                 if hasattr(model_config, "max_position_embeddings"):
                     return model_config.max_position_embeddings
             return None
-        except Exception:
+        except Exception as e:
+            logger.warning(f"Failed to parse model max length: {e}")
             return None
 
     def load_from_params(self, params):

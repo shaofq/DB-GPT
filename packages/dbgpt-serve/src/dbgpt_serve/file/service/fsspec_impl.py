@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 import tempfile
 from typing import Dict, Optional, Tuple
@@ -12,6 +13,8 @@ from dbgpt.core.interface.file import (
     FileStorageClient,
     FileStorageURI,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class DBGPTFileSystem(AbstractFileSystem):
@@ -230,7 +233,8 @@ class DBGPTFileSystem(AbstractFileSystem):
         try:
             metadata = self.client.storage_system.get_file_metadata(bucket, file_id)
             return metadata is not None
-        except Exception as _e:
+        except Exception as e:
+            logger.warning(f"Failed to check existence of {path}: {e}")
             return False
 
     def created(self, path):

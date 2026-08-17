@@ -204,7 +204,8 @@ class ChatReplayRunner:
             return None
         try:
             return json.loads(data)
-        except Exception:
+        except Exception as e:
+            logger.warning(f"Skip malformed SSE payload: {e}")
             return None
 
     @staticmethod

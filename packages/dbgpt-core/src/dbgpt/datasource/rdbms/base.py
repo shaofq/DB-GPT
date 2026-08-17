@@ -831,7 +831,8 @@ class RDBMSConnector(BaseConnector):
                 cursor = session.execute(text("SELECT user, host FROM mysql.user"))
                 users = cursor.fetchall()
                 return [(user[0], user[1]) for user in users]
-        except Exception:
+        except Exception as e:
+            logger.warning(f"Failed to get users from database: {e}")
             return []
 
     def get_table_comments(self, db_name: str):

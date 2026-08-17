@@ -1,5 +1,6 @@
 """Summary for rdbms database."""
 
+import logging
 import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
@@ -11,6 +12,8 @@ if TYPE_CHECKING:
     from dbgpt.datasource.manages import ConnectorManager
 
 CFG = Config()
+
+logger = logging.getLogger(__name__)
 
 
 _DEFAULT_SUMMARY_TEMPLATE = """\
@@ -247,8 +250,8 @@ def _parse_table_summary_with_metadata(
     try:
         comment = conn.get_table_comment(table_name)
         table_comment = comment.get("text")
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f"Failed to get comment of table {table_name}: {e}")
 
     index_key_str = ", ".join(index_keys)
     table_str = summary_template.format(
